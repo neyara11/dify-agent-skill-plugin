@@ -48,23 +48,39 @@ parameters:
     type: string
     required: false
     label:
-      en_US: Custom Skills (YAML)
-      zh_Hans: 自定义技能 (YAML)
+      en_US: Custom Skills
+      zh_Hans: 自定义技能
     placeholder:
       en_US: |
-        - name: my-skill
-          description: My custom skill
-          triggers:
-            - keyword1
-          instructions: |
-            Instructions for the skill...
+        ---
+        name: my-skill
+        description: What this skill does
+        triggers: keyword1, keyword2
+        priority: 5
+        category: custom
+        ---
+        Instructions in free-form markdown.
+        No YAML indentation needed!
+
+        ---
+        name: another-skill
+        ...
+        ---
       zh_Hans: |
-        - name: my-skill
-          description: 我的自定义技能
-          triggers:
-            - 关键词1
-          instructions: |
-            技能的指令...
+        ---
+        name: my-skill
+        description: 技能描述
+        triggers: 关键词1, 关键词2
+        priority: 5
+        category: custom
+        ---
+        自由格式的 markdown 指令。
+        不需要 YAML 缩进！
+
+        ---
+        name: another-skill
+        ...
+        ---
     form: form
 
   - name: debug_mode

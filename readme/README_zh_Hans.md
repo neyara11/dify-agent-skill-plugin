@@ -63,29 +63,41 @@ Agent Skill Plugin 是一个智能代理策略插件，能够根据用户查询�
 | `tools` | array[tools] | ❌ | - | 可用的外部工具 |
 | `query` | string | ✅ | - | 用户查询 |
 | `enabled_skills` | string | ❌ | "all" | 逗号分隔的技能名称或 "all" |
-| `custom_skills` | string | ❌ | - | YAML 格式的自定义技能 |
+| `custom_skills` | string | ❌ | - | SKILL.md frontmatter 格式的自定义技能（`---` 分隔） |
 | `debug_mode` | boolean | ❌ | false | 启用调试日志 |
 | `maximum_iterations` | number | ✅ | 10 | 最大工具调用迭代次数 |
 
 ## 📦 自定义技能
 
-在 Dify 界面中使用 YAML 格式定义自定义技能：
+在 Dify 界面中使用 SKILL.md frontmatter 格式定义自定义技能：
 
-```yaml
-- name: translation-helper
-  description: 帮助在不同语言之间翻译文本
-  triggers:
-    - translate
-    - 翻译
-  priority: 5
-  category: language
-  instructions: |
-    # 翻译助手
-    
-    翻译时：
-    1. 识别源语言和目标语言
-    2. 提供准确的翻译
-    3. 解释细微差别或替代方案
+```text
+---
+name: translation-helper
+description: 帮助在不同语言之间翻译文本
+triggers: translate, 翻译
+priority: 5
+category: language
+---
+# 翻译助手
+
+翻译时：
+1. 识别源语言和目标语言
+2. 提供准确的翻译
+3. 解释细微差别或替代方案
+
+---
+name: sql-helper
+description: 帮助编写和优化 SQL 查询
+triggers: sql, database, query
+priority: 5
+---
+# SQL 助手
+
+协助用户完成 SQL 相关任务：
+- 编写高效的查询
+- 优化现有查询
+- 解释查询执行计划
 ```
 
 ## 🚀 快速开始

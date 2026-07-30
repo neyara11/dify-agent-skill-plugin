@@ -398,56 +398,75 @@ class SkillRegistry:
             self.register(skill)
         return skill
     
-    def register_from_yaml(self, yaml_string: str) -> tuple:
+    def register_from_yaml(self, text: str) -> tuple:
         """
-        Register skills from a YAML string.
-        
-        The YAML should be a list of skill configurations:
-        
-        - name: skill-name
-          description: Skill description
-          triggers:
-            - keyword1
-            - keyword2
-          priority: 5
-          instructions: |
-            Skill instructions...
-        
+        Register skills from a frontmatter text (SKILL.md format).
+
+        The text should contain one or more skill blocks delimited by ---:
+
+        ---
+        name: my-skill
+        description: What this skill does
+        triggers: keyword1, keyword2
+        priority: 5
+        ---
+        Instructions in free-form markdown.
+        No YAML indentation needed!
+
+        ---
+        name: another-skill
+        ...
+
         Args:
-            yaml_string: YAML string containing skill configurations
-            
+            text: Frontmatter text containing skill blocks
+
         Returns:
-            Tuple of (count, error_message) where count is number of skills 
+            Tuple of (count, error_message) where count is number of skills
             registered and error_message is None on success or a string on failure
         """
-        if not yaml_string or not yaml_string.strip():
-            return (0, "Empty YAML string")
-        
-        try:
-            configs = yaml.safe_load(yaml_string)
-            if configs is None:
-                return (0, "YAML parsed to None")
-            
-            if not isinstance(configs, list):
-                # Single skill config
-                configs = [configs]
-            
-            count = 0
-            errors = []
-            for i, config in enumerate(configs):
-                if isinstance(config, dict):
-                    skill = self.register_from_config(config)
-                    if skill:
-                        count += 1
-                    else:
-                        errors.append(f"Config {i}: Failed to create skill from {config.get('name', 'unknown')}")
-                else:
-                    errors.append(f"Config {i}: Not a dict, got {type(config)}")
-            
-            if count == 0 and errors:
-                return (0, "; ".join(errors))
-            return (count, None)
-        except yaml.YAMLError as e:
-            return (0, f"YAML parse error: {str(e)}")
-        except Exception as e:
-            return (0, f"Unexpected error: {str(e)}")
+        if not text or not text.strip():
+            return (0, "Empty input")
+
+        blocks = re.split(r'^---\s*$', text, flags=re.MULTILINE)
+
+        if len(blocks) < 2:
+            return (0, "No frontmatter blocks found. Use --- name: ... --- format")
+
+        count = 0
+        errors = []
+
+        for i in range(1, len(blocks) - 1, 2):
+            config_block = blocks[i].strip()
+            instructions_block = blocks[i + 1].strip() if i + 1 < len(blocks) else ""
+
+            if not config_block:
+                errors.append(f"Block {i // 2 + 1}: Empty YAML config")
+                continue
+
+            try:
+                config_dict = yaml.safe_load(config_block)
+            except yaml.YAMLError as e:
+                errors.append(f"Block {i // 2 + 1}: YAML parse error: {e}")
+                continue
+
+            if not isinstance(config_dict, dict):
+                errors.append(f"Block {i // 2 + 1}: Not a valid config dict")
+                continue
+
+            if not config_dict.get("name"):
+                errors.append(f"Block {i // 2 + 1}: Missing 'name' field")
+                continue
+
+            config_dict["instructions"] = instructions_block
+            skill = self.register_from_config(config_dict)
+            if skill:
+                count += 1
+            else:
+                errors.append(
+                    f"Block {i // 2 + 1}: Failed to create skill from "
+                    f"{config_dict.get('name', 'unknown')}"
+                )
+
+        if count == 0 and errors:
+            return (0, "; ".join(errors))
+        return (count, "; ".join(errors) if errors else None)

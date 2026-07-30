@@ -33,7 +33,8 @@ class SkillConfig:
     category: Optional[str] = None
     
     def __post_init__(self):
-        # Normalize trigger keywords to lowercase
+        if isinstance(self.triggers, str):
+            self.triggers = [t.strip() for t in self.triggers.split(',') if t.strip()]
         self.triggers = [t.lower().strip() for t in self.triggers]
 
 

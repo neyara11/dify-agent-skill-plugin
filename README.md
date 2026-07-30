@@ -63,29 +63,41 @@ Generates tests and improves coverage:
 | `tools` | array[tools] | ❌ | - | External tools available |
 | `query` | string | ✅ | - | User query to process |
 | `enabled_skills` | string | ❌ | "all" | Comma-separated skill names |
-| `custom_skills` | string | ❌ | - | YAML-formatted custom skills |
+| `custom_skills` | string | ❌ | - | Custom skills in SKILL.md frontmatter format (`---` delimited) |
 | `debug_mode` | boolean | ❌ | false | Enable debug logging |
 | `maximum_iterations` | number | ✅ | 10 | Max tool call iterations |
 
 ## 📦 Custom Skills
 
-Define custom skills using YAML format in Dify interface:
+Define custom skills using SKILL.md frontmatter format in Dify interface:
 
-```yaml
-- name: translation-helper
-  description: Helps translate text between languages
-  triggers:
-    - translate
-    - translation
-  priority: 5
-  category: language
-  instructions: |
-    # Translation Helper
-    
-    When translating:
-    1. Identify source and target languages
-    2. Provide accurate translations
-    3. Explain nuances or alternatives
+```text
+---
+name: translation-helper
+description: Helps translate text between languages
+triggers: translate, translation
+priority: 5
+category: language
+---
+# Translation Helper
+
+When translating:
+1. Identify source and target languages
+2. Provide accurate translations
+3. Explain nuances or alternatives
+
+---
+name: sql-helper
+description: Helps write and optimize SQL queries
+triggers: sql, database, query
+priority: 5
+---
+# SQL Helper
+
+Assist users with SQL-related tasks:
+- Write efficient queries
+- Optimize existing queries
+- Explain query execution plans
 ```
 
 ## 🚀 Getting Started

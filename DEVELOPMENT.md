@@ -177,47 +177,43 @@ Instructions for the LLM when this skill is activated.
 | `tools` | array[tools] | No | - | External tools available to the agent |
 | `query` | string | Yes | - | User query to process |
 | `enabled_skills` | string | No | "all" | Comma-separated skill names or "all" |
-| `custom_skills` | string | No | - | YAML-formatted custom skill definitions |
+| `custom_skills` | string | No | - | Custom skills in SKILL.md frontmatter format (`---` delimited) |
 | `debug_mode` | boolean | No | false | Enable debug logging to show skill loading and matching info |
 | `maximum_iterations` | number | No | 10 | Max tool call iterations |
 
 ## Custom Skills Configuration
 
-You can define custom skills directly in the Dify interface using YAML format. This allows you to add new skills without modifying the plugin package.
+You can define custom skills directly in the Dify interface using SKILL.md frontmatter format. This allows you to add new skills without modifying the plugin package.
 
 ### Custom Skill Format
 
-```yaml
-- name: translation-helper
-  description: Helps translate text between languages
-  triggers:
-    - translate
-    - 翻译
-    - translation
-  priority: 5
-  category: language
-  instructions: |
-    # Translation Helper
-    
-    When the user asks for translation:
-    1. Identify the source and target languages
-    2. Provide accurate translations
-    3. Explain any nuances or alternative translations
+```text
+---
+name: translation-helper
+description: Helps translate text between languages
+triggers: translate, 翻译, translation
+priority: 5
+category: language
+---
+# Translation Helper
 
-- name: sql-helper
-  description: Helps write and optimize SQL queries
-  triggers:
-    - sql
-    - database
-    - query
-  priority: 5
-  instructions: |
-    # SQL Helper
-    
-    Assist users with SQL-related tasks:
-    - Write efficient queries
-    - Optimize existing queries
-    - Explain query execution plans
+When the user asks for translation:
+1. Identify the source and target languages
+2. Provide accurate translations
+3. Explain any nuances or alternative translations
+
+---
+name: sql-helper
+description: Helps write and optimize SQL queries
+triggers: sql, database, query
+priority: 5
+---
+# SQL Helper
+
+Assist users with SQL-related tasks:
+- Write efficient queries
+- Optimize existing queries
+- Explain query execution plans
 ```
 
 ### Custom Skill Fields
