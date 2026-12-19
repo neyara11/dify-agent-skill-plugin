@@ -13,6 +13,7 @@ __pycache__/
 # IDE
 .idea/
 .vscode/
+.kilo/
 *.swp
 *.swo
 *.sublime-*
@@ -25,14 +26,16 @@ Thumbs.db
 # Test and coverage
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
 .tox/
 .nox/
+.mypy_cache/
+.ruff_cache/
 
 # Environment files (contains secrets)
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 
 # Build artifacts
 *.difypkg

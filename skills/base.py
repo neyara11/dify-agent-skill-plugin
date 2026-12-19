@@ -36,6 +36,10 @@ class SkillConfig:
         if isinstance(self.triggers, str):
             self.triggers = [t.strip() for t in self.triggers.split(',') if t.strip()]
         self.triggers = [t.lower().strip() for t in self.triggers]
+        if isinstance(self.allowed_tools, str):
+            self.allowed_tools = [t.strip() for t in self.allowed_tools.split(',') if t.strip()]
+        elif self.allowed_tools is not None:
+            self.allowed_tools = [str(t).strip() for t in self.allowed_tools if str(t).strip()]
 
 
 @dataclass

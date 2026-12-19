@@ -7,7 +7,7 @@ A Dify plugin that provides an intelligent agent strategy with support for multi
 - 🎯 **Multi-Skill Support** - Load and use multiple specialized skills
 - 🔍 **Smart Skill Matching** - Automatically activates relevant skills based on user queries
 - 🛠️ **Tool Integration** - Seamlessly works with Dify's built-in tools
-- 📝 **Easy Skill Creation** - Simple SKILL.md format for creating new skills
+- 📝 **Easy Skill Creation** - Define skills in the Dify interface using SKILL.md frontmatter
 - 🔄 **Streaming Responses** - Real-time streaming output with progress logging
 
 ## Installation
@@ -95,79 +95,11 @@ Go back to Dify's Plugin Management page. You should see the plugin listed with 
 ## Usage
 
 1. Create a new Agent application in Dify
-2. Select "Skill-based Agent" as the agent strategy
+2. Select "Skill Agent (neyara11)" as the agent strategy
 3. Configure the model and tools
 4. Start chatting!
 
 The agent will automatically match your queries to relevant skills and use them to provide enhanced responses.
-
-## Built-in Skills
-
-### Code Helper
-Helps with code explanation, refactoring, debugging, and optimization.
-
-**Triggers**: explain code, refactor, optimize, code review, debug, fix bug
-
-### Documentation Helper
-Generates documentation for code, APIs, and projects.
-
-**Triggers**: document, readme, api docs, docstring, jsdoc
-
-### Testing Helper
-Generates unit tests, integration tests, and test strategies.
-
-**Triggers**: test, unit test, integration test, mock, coverage
-
-## Creating Custom Skills
-
-Skills are defined using markdown files with YAML frontmatter. Each skill lives in its own directory under `skills/`.
-
-### Directory Structure
-
-```
-skills/
-├── my_skill/
-│   ├── SKILL.md      # Required: Skill definition
-│   └── config.yaml   # Optional: Additional configuration
-```
-
-### SKILL.md Format
-
-```markdown
----
-name: my-skill
-description: A brief description of what this skill does
-triggers:
-  - keyword1
-  - keyword2
-  - phrase to match
-priority: 5
-category: general
----
-
-# My Skill
-
-Instructions for the LLM when this skill is activated.
-
-## When to Use
-- Scenario 1
-- Scenario 2
-
-## Best Practices
-1. Practice 1
-2. Practice 2
-```
-
-### Configuration Options
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `name` | string | Yes | Unique skill identifier |
-| `description` | string | Yes | Brief description shown in skill list |
-| `triggers` | list | Yes | Keywords/phrases that activate this skill |
-| `priority` | int | No | Higher priority skills are selected first (default: 0) |
-| `category` | string | No | Optional category for organization |
-| `allowed_tools` | list | No | Restrict which tools this skill can use |
 
 ## Agent Parameters
 
@@ -176,10 +108,32 @@ Instructions for the LLM when this skill is activated.
 | `model` | model-selector | Yes | - | LLM model to use |
 | `tools` | array[tools] | No | - | External tools available to the agent |
 | `query` | string | Yes | - | User query to process |
-| `enabled_skills` | string | No | "all" | Comma-separated skill names or "all" |
 | `custom_skills` | string | No | - | Custom skills in SKILL.md frontmatter format (`---` delimited) |
+| `skill_selection_mode` | select | No | `keyword` | `keyword`: trigger matching; `auto`: catalog + model-called `load_skill` |
+| `pinned_skills` | string | No | - | Comma-separated skill names loaded at the start of every run |
 | `debug_mode` | boolean | No | false | Enable debug logging to show skill loading and matching info |
-| `maximum_iterations` | number | No | 10 | Max tool call iterations |
+| `show_reasoning` | boolean | No | true | Keep reasoning tags in output; false strips `<think>...</think>` from visible text |
+| `retry_on_failure` | boolean | No | true | Retry transient LLM failures inside the strategy |
+| `max_retries` | number | No | 3 | Maximum LLM retries per iteration (0–10) |
+| `retry_interval_ms` | number | No | 1000 | Initial retry delay in milliseconds (100–30000) |
+| `maximum_iterations` | number | No | 100 | Max tool call iterations (1–100) |
+
+### Skill Selection Modes
+
+- `keyword` is the default and preserves trigger-based activation. A skill with no `triggers` is never selected by keywords.
+- `auto` exposes an `Available Skills` catalog (name and description) and lets the model call `load_skill(name)` to load full instructions. Skills can be loaded one after another during the agent loop.
+- A query starting with `/skill-name` (multiple leading commands are supported) explicitly loads that skill and removes the command from the query sent to the model.
+- `pinned_skills` are loaded before the first model call in any mode.
+- If any active skill declares `allowed_tools`, the agent may call only the union of tools listed by active restricted skills. An empty list blocks all external tools. Internal `load_skill` calls are not restricted.
+
+### Retries and Errors
+
+- Retryable LLM failures: HTTP 408/429/502/503/504, timeouts, connection errors and provider rate-limit/server-unavailable errors. Authentication, bad-request, context-length and quota errors are never retried.
+- Delay starts at `retry_interval_ms`, doubles per retry and includes ±20% jitter. A provider `Retry-After` value overrides the exponential delay. One delay is capped at 30 seconds and total waiting per invocation at 60 seconds.
+- Retries happen only for the failed LLM request and only before visible output has been emitted. Once text or visible reasoning has been streamed, an error is propagated instead of duplicating output.
+- Retry attempts are written to execution logs. In `debug_mode`, model/provider errors also print traceback details to the response before the final exception is raised.
+- Exhausted or non-retryable LLM errors are raised so Dify's native node error handling (for example, the error branch) works. Individual tool errors are returned to the model as `Tool error: ...` observations and do not fail the node.
+- `show_reasoning=false` hides `<think>...</think>` blocks from streamed output, including tags split across chunks. The raw response with reasoning is still kept in the assistant history.
 
 ## Custom Skills Configuration
 
@@ -222,10 +176,11 @@ Assist users with SQL-related tasks:
 |-------|------|----------|-------------|
 | `name` | string | Yes | Unique identifier for the skill |
 | `description` | string | Yes | Brief description of the skill |
-| `triggers` | list | Yes | Keywords that activate this skill |
+| `triggers` | list | Keyword mode only | Keywords that activate this skill; optional in `auto` mode |
 | `priority` | int | No | Higher priority skills are selected first (default: 0) |
 | `category` | string | No | Optional category for organization |
 | `instructions` | string | Yes | Detailed instructions for the LLM |
+| `allowed_tools` | list or comma-separated string | No | External tools permitted while this skill is active |
 
 ## Development
 
@@ -240,14 +195,13 @@ dify-agent-skill-plugin/
 │   └── agent_skill.yaml    # Agent provider config
 ├── strategies/
 │   ├── skill_agent.yaml    # Strategy definition
-│   └── skill_agent.py      # Strategy implementation
+│   ├── skill_agent.py      # Strategy implementation
+│   ├── retries.py          # Retry classification and backoff helpers
+│   └── streaming.py        # Content extraction and reasoning filter
 └── skills/
     ├── __init__.py
     ├── base.py             # Skill base classes
-    ├── loader.py           # Skill loader
-    ├── code_helper/        # Example skill
-    ├── docs_helper/        # Example skill
-    └── testing_helper/     # Example skill
+    └── loader.py           # Skill registry, parser and keyword matching
 ```
 
 ### Running Tests
@@ -259,6 +213,8 @@ pytest tests/
 # Run with coverage
 pytest --cov=skills tests/
 ```
+
+The test suite includes SDK-backed strategy tests with a fake model/tool session. It runs with the pinned SDK 0.7.1 and does not call external services.
 
 ## Requirements
 
@@ -277,8 +233,4 @@ Contributions are welcome! Please feel free to submit issues and pull requests.
 
 ### Adding New Skills
 
-1. Create a new directory under `skills/`
-2. Add a `SKILL.md` file with proper frontmatter
-3. Optionally add a `config.yaml` for additional settings
-4. Test your skill by running the plugin locally
-5. Submit a pull request
+Define skills in the `custom_skills` field of the strategy in Dify, using a `SKILL.md` frontmatter block for each skill. No plugin repackaging is required to add or change skills.

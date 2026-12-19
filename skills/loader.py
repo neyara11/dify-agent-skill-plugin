@@ -41,11 +41,7 @@ class SkillLoader:
     
     Example structure:
         skills/
-        ├── code_helper/
-        │   └── SKILL.md
-        ├── docs_helper/
-        │   └── SKILL.md
-        └── testing_helper/
+        └── my_skill/
             └── SKILL.md
     """
     
@@ -273,7 +269,7 @@ class SkillRegistry:
         self,
         query: str,
         threshold: float = 0.1,
-        max_skills: int = 3,
+        max_skills: Optional[int] = None,
         skill_filter: Optional[List[str]] = None
     ) -> List[SkillMatch]:
         """
@@ -310,7 +306,9 @@ class SkillRegistry:
         # Sort by score and priority
         matches.sort()
         
-        return matches[:max_skills]
+        if max_skills is not None:
+            return matches[:max_skills]
+        return matches
     
     def load_from_directory(self, skills_dir: Optional[str] = None) -> int:
         """
@@ -334,7 +332,7 @@ class SkillRegistry:
         self,
         query: str,
         skill_filter: Optional[List[str]] = None,
-        max_skills: int = 3
+        max_skills: Optional[int] = None
     ) -> Tuple[str, List[str]]:
         """
         Generate a combined prompt from matching skills.
@@ -376,6 +374,70 @@ class SkillRegistry:
         header += "\n---\n\n"
         
         return header + combined, skill_names
+
+    def format_active_skills(
+        self,
+        names: List[str],
+        query: str = "",
+        matched_triggers: Optional[Dict[str, List[str]]] = None,
+    ) -> Tuple[str, List[str]]:
+        """Format a specific list of skills as the active skill instructions."""
+        matched_triggers = matched_triggers or {}
+        prompts = []
+        skill_names = []
+
+        for name in names:
+            skill = self.get(name)
+            if skill is None or name in skill_names:
+                continue
+            ctx = SkillContext(
+                query=query,
+                matched_triggers=matched_triggers.get(name, []),
+            )
+            prompts.append(skill.format_for_llm(ctx))
+            skill_names.append(name)
+
+        if not skill_names:
+            return "", []
+
+        combined = "\n\n---\n\n".join(prompts)
+        header = f"# Active Skills ({len(skill_names)})\n\n"
+        header += "The following skills are relevant to this query:\n"
+        for name in skill_names:
+            header += f"- {name}\n"
+        header += "\n---\n\n"
+        return header + combined, skill_names
+
+    def get_catalog(self, exclude: Optional[set] = None) -> str:
+        """Build a compact catalog of available skills for model-driven selection."""
+        exclude = exclude or set()
+        available = [skill for name, skill in self._skills.items() if name not in exclude]
+        if not available:
+            return ""
+
+        lines = [
+            "# Available Skills",
+            "",
+            "These skills are not loaded yet. If one is relevant to the task, "
+            "call `load_skill` with its exact name to read the full instructions.",
+            "",
+        ]
+        for skill in available:
+            description = " ".join(skill.config.description.split()) or "No description provided."
+            lines.append(f"- `{skill.config.name}`: {description}")
+        return "\n".join(lines)
+
+    def get_allowed_tools(self, names: List[str]) -> Optional[set]:
+        """Return the allowed external tool names, or None when unrestricted."""
+        restricted = False
+        allowed = set()
+        for name in names:
+            skill = self.get(name)
+            if skill is None or skill.config.allowed_tools is None:
+                continue
+            restricted = True
+            allowed.update(skill.config.allowed_tools)
+        return allowed if restricted else None
     
     def __len__(self) -> int:
         return len(self._skills)

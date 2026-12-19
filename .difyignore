@@ -12,6 +12,7 @@ __pycache__/
 # IDE
 .idea/
 .vscode/
+.kilo/
 *.swp
 *.swo
 
@@ -21,17 +22,28 @@ Thumbs.db
 
 # Git
 .git/
+.gitignore
+.github/
 
 # Test and coverage
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+tests/
 
 # Environment files
-.env
+.env*
+
+# Development docs (not needed at runtime)
+DEVELOPMENT.md
+HANDOVER.md
 
 # Build artifacts
 *.difypkg
 dist/
 build/
 *.egg-info/
+
+# The ignore file itself is only needed while packaging
+.difyignore

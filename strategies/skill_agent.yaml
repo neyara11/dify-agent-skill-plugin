@@ -1,9 +1,9 @@
 identity:
-  name: skill_agent
-  author: dify-skills
+  name: skill_agent_neyara11
+  author: neyara11
   label:
-    en_US: Skill-based Agent
-    zh_Hans: Skill技能代理
+    en_US: Skill Agent (neyara11)
+    zh_Hans: Skill技能代理 (neyara11)
 
 description:
   en_US: An intelligent agent that uses multiple skills to handle user queries
@@ -32,17 +32,6 @@ parameters:
     label:
       en_US: Query
       zh_Hans: 查询
-
-  - name: enabled_skills
-    type: string
-    required: false
-    default: "all"
-    label:
-      en_US: Enabled Skills
-      zh_Hans: 启用的技能
-    placeholder:
-      en_US: "Comma-separated skill names or 'all'"
-      zh_Hans: "逗号分隔的技能名称或 'all'"
 
   - name: custom_skills
     type: string
@@ -83,6 +72,33 @@ parameters:
         ---
     form: form
 
+  - name: skill_selection_mode
+    type: select
+    required: false
+    default: keyword
+    options:
+      - value: keyword
+        label:
+          en_US: Keyword triggers (compatible)
+          zh_Hans: 关键词触发（兼容）
+      - value: auto
+        label:
+          en_US: Model chooses (catalog + load_skill)
+          zh_Hans: 模型选择（目录 + load_skill）
+    label:
+      en_US: Skill Selection Mode
+      zh_Hans: 技能选择模式
+
+  - name: pinned_skills
+    type: string
+    required: false
+    label:
+      en_US: Pinned Skills
+      zh_Hans: 固定技能
+    placeholder:
+      en_US: "Comma-separated skill names to load on every run"
+      zh_Hans: "每次运行都要加载的技能名称，用逗号分隔"
+
   - name: debug_mode
     type: boolean
     required: false
@@ -94,14 +110,53 @@ parameters:
       en_US: "Enable debug logging"
       zh_Hans: "启用调试日志"
 
+  - name: show_reasoning
+    type: boolean
+    required: false
+    default: true
+    label:
+      en_US: Show Reasoning
+      zh_Hans: 显示推理过程
+    placeholder:
+      en_US: "Show model reasoning blocks in the response"
+      zh_Hans: "在响应中显示模型推理内容"
+
+  - name: retry_on_failure
+    type: boolean
+    required: false
+    default: true
+    label:
+      en_US: Retry on LLM failure
+      zh_Hans: LLM 失败时重试
+
+  - name: max_retries
+    type: number
+    required: false
+    default: 3
+    label:
+      en_US: Max Retries
+      zh_Hans: 最大重试次数
+    min: 0
+    max: 10
+
+  - name: retry_interval_ms
+    type: number
+    required: false
+    default: 1000
+    label:
+      en_US: Initial Retry Delay (ms)
+      zh_Hans: 初始重试间隔（毫秒）
+    min: 100
+    max: 30000
+
   - name: maximum_iterations
     type: number
     required: true
-    default: 10
+    default: 100
     label:
       en_US: Maximum Iterations
       zh_Hans: 最大迭代次数
-    max: 50
+    max: 100
     min: 1
 
 extra:
