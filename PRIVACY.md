@@ -96,8 +96,8 @@ We may update this Privacy Policy from time to time. Any changes will be reflect
 
 For privacy-related questions or concerns about this Plugin, please:
 
-- Open an issue on our [GitHub repository](https://github.com/xun404/dify-agent-skill-plugin)
-- Contact the plugin author: xun404, mx@rmbz.net
+- Open an issue in the [GitHub repository](https://github.com/neyara11/dify-agent-skill-plugin/issues)
+- Contact the maintainer through [GitHub](https://github.com/neyara11)
 
 ## Consent
 
