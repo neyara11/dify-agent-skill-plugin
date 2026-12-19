@@ -81,6 +81,8 @@ Transient LLM errors such as HTTP 429, 502, 503, 504, timeouts and connection er
 
 When retries are exhausted, the error is raised so Dify can apply the node's error-handling strategy. Tool errors are returned to the model as observations so it can recover or choose another tool.
 
+Chat history is sent to the model as text only: document, image, audio and video blocks in historical messages are removed before the model call, while textual parts and message order are preserved.
+
 ## 🚀 Getting Started
 
 1. Install the plugin in your Dify workspace

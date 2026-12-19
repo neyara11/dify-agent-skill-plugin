@@ -134,6 +134,7 @@ The agent will automatically match your queries to relevant skills and use them 
 - Retry attempts are written to execution logs. In `debug_mode`, model/provider errors also print traceback details to the response before the final exception is raised.
 - Exhausted or non-retryable LLM errors are raised so Dify's native node error handling (for example, the error branch) works. Individual tool errors are returned to the model as `Tool error: ...` observations and do not fail the node.
 - `show_reasoning=false` hides `<think>...</think>` blocks from streamed output, including tags split across chunks. The raw response with reasoning is still kept in the assistant history.
+- Before the model call, `history_prompt_messages` is sanitized to text only. Document, image, audio and video content blocks are removed while text parts and message order are preserved. Messages with no text and no tool calls are dropped.
 
 ## Custom Skills Configuration
 

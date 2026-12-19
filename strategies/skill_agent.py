@@ -33,7 +33,12 @@ from strategies.retries import (
     compute_retry_delay,
     is_retryable_error,
 )
-from strategies.streaming import ThinkTagFilter, extract_text_content, extract_tool_result_text
+from strategies.streaming import (
+    ThinkTagFilter,
+    extract_text_content,
+    extract_tool_result_text,
+    sanitize_history_messages,
+)
 
 
 LOAD_SKILL_TOOL = "load_skill"
@@ -311,8 +316,10 @@ Always provide clear, actionable responses."""
         ]
         load_skill_tool = self._load_skill_tool_definition()
 
-        history_prompt_messages = params.model.history_prompt_messages or []
-        messages: List[PromptMessage] = list(history_prompt_messages)
+        history_prompt_messages = sanitize_history_messages(
+            params.model.history_prompt_messages or []
+        )
+        messages: List[PromptMessage] = history_prompt_messages
         messages.insert(0, SystemPromptMessage(content=system_prompt))
         messages.append(UserPromptMessage(content=effective_query))
 

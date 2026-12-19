@@ -2,12 +2,25 @@ from types import SimpleNamespace
 
 import pytest
 
+from dify_plugin.entities.model.message import (
+    AssistantPromptMessage,
+    DocumentPromptMessageContent,
+    ImagePromptMessageContent,
+    TextPromptMessageContent,
+    UserPromptMessage,
+)
+
 from strategies.retries import (
     compute_retry_delay,
     extract_retry_after,
     is_retryable_error,
 )
-from strategies.streaming import ThinkTagFilter, extract_text_content, extract_tool_result_text
+from strategies.streaming import (
+    ThinkTagFilter,
+    extract_text_content,
+    extract_tool_result_text,
+    sanitize_history_messages,
+)
 
 
 def test_extract_text_content_string_and_blocks():
@@ -28,6 +41,46 @@ def test_extract_tool_result_prefers_text_then_json():
     assert extract_tool_result_text(SimpleNamespace(json_object={"a": 1})) == '{"a": 1}'
     assert extract_tool_result_text("raw") == "raw"
     assert "text=" in extract_tool_result_text(SimpleNamespace(text=None, value="fallback"))
+
+
+def test_sanitize_history_keeps_only_textual_content():
+    document = DocumentPromptMessageContent(
+        format="pdf",
+        base64_data="JVBERi0=",
+        url="https://example.invalid/doc.pdf",
+        mime_type="application/pdf",
+        filename="doc.pdf",
+    )
+    image = ImagePromptMessageContent(
+        format="png",
+        base64_data="iVBORw0KGgo=",
+        url="https://example.invalid/image.png",
+        mime_type="image/png",
+        filename="image.png",
+    )
+    history = [
+        UserPromptMessage(
+            content=[TextPromptMessageContent(data="See attached"), document]
+        ),
+        AssistantPromptMessage(content="Got it"),
+        UserPromptMessage(content=[document]),
+        UserPromptMessage(
+            content=[image, TextPromptMessageContent(data="What is shown?")]
+        ),
+        UserPromptMessage(content="plain text"),
+    ]
+
+    cleaned = sanitize_history_messages(history)
+
+    assert [message.content for message in cleaned] == [
+        "See attached",
+        "Got it",
+        "What is shown?",
+        "plain text",
+    ]
+    assert all(isinstance(message.content, str) for message in cleaned)
+    assert isinstance(history[0].content, list)
+    assert len(history[0].content) == 2
 
 
 def test_think_filter_disabled_removes_blocks():

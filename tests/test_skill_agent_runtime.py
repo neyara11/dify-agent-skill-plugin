@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 from unittest import mock
 
@@ -6,7 +7,11 @@ import pytest
 from dify_plugin.entities.agent import AgentRuntime
 from dify_plugin.entities.model.message import (
     AssistantPromptMessage,
+    DocumentPromptMessageContent,
+    ImagePromptMessageContent,
+    TextPromptMessageContent,
     ToolPromptMessage,
+    UserPromptMessage,
 )
 from dify_plugin.entities.tool import ToolProviderType
 from dify_plugin.interfaces.agent import ToolEntity
@@ -189,6 +194,57 @@ def test_block_content_is_streamed_as_text():
     messages = list(strategy.invoke(make_params()))
     assert visible_texts(messages) == ["Hello world!"]
     assert len(llm.calls) == 1
+
+
+def test_multimodal_history_is_sanitized_before_model_call():
+    document = DocumentPromptMessageContent(
+        format="pdf",
+        base64_data="JVBERi0=",
+        url="https://example.invalid/doc.pdf",
+        mime_type="application/pdf",
+        filename="doc.pdf",
+    )
+    image = ImagePromptMessageContent(
+        format="png",
+        base64_data="iVBORw0KGgo=",
+        url="https://example.invalid/image.png",
+        mime_type="image/png",
+        filename="image.png",
+    )
+    history = [
+        UserPromptMessage(
+            content=[TextPromptMessageContent(data="First question about file"), document]
+        ),
+        AssistantPromptMessage(content="First answer"),
+        UserPromptMessage(
+            content=[image, TextPromptMessageContent(data="And image context")]
+        ),
+        UserPromptMessage(content=[document]),
+    ]
+    params = make_params(query="Second question")
+    params["model"]["history_prompt_messages"] = [
+        message.model_dump(mode="json") for message in history
+    ]
+    strategy, llm, _, _ = make_strategy([[chunk("Second answer")]])
+
+    messages = list(strategy.invoke(params))
+
+    assert visible_texts(messages) == ["Second answer"]
+    sent_messages = llm.calls[0]["messages"]
+    assert [message.content for message in sent_messages[1:]] == [
+        "First question about file",
+        "First answer",
+        "And image context",
+        "Second question",
+    ]
+    assert all(isinstance(message.content, str) for message in sent_messages)
+    serialized = json.dumps(
+        [message.model_dump(mode="json") for message in sent_messages],
+        ensure_ascii=False,
+    )
+    assert '"document"' not in serialized
+    assert '"image"' not in serialized
+    assert "base64" not in serialized
 
 
 def test_multiple_tools_in_one_round_and_tool_result_text():

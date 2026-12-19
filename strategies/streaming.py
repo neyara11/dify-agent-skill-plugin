@@ -1,3 +1,4 @@
+import copy
 import json
 from typing import Any
 
@@ -45,6 +46,28 @@ def extract_tool_result_text(message: Any) -> str:
         return json.dumps(json_object, ensure_ascii=False)
 
     return str(message)
+
+
+def sanitize_history_messages(messages: Any) -> list:
+    """Keep only textual content from chat history messages.
+
+    Dify may attach document, image, audio or video blocks to historical
+    messages. Some model providers cannot serialize those blocks when the
+    agent replays the history, so non-text parts are removed.
+    """
+    cleaned = []
+    for message in messages or []:
+        content = extract_text_content(getattr(message, "content", None))
+        has_tool_calls = bool(getattr(message, "tool_calls", None))
+        if not content.strip() and not has_tool_calls:
+            continue
+        if hasattr(message, "model_copy"):
+            cleaned.append(message.model_copy(update={"content": content}))
+        else:
+            cloned = copy.copy(message)
+            cloned.content = content
+            cleaned.append(cloned)
+    return cleaned
 
 
 class ThinkTagFilter:
