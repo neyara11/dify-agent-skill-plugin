@@ -24,7 +24,7 @@ Agent Skill Plugin 是一个智能代理策略插件，能够根据用户查询�
 | `tools` | array[tools] | ❌ | - | 可用的外部工具 |
 | `query` | string | ✅ | - | 用户查询 |
 | `custom_skills` | string | ❌ | - | SKILL.md frontmatter 格式的自定义技能（`---` 分隔） |
-| `skill_selection_mode` | select | ❌ | `keyword` | `keyword` 为关键词匹配，`auto` 为模型按需加载技能 |
+| `auto_skill_selection` | boolean | ❌ | false | 关闭：关键词触发。开启：模型通过 `load_skill` 从目录中按需加载技能 |
 | `pinned_skills` | string | ❌ | - | 每次运行都加载的技能名称，用逗号分隔 |
 | `debug_mode` | boolean | ❌ | false | 启用调试日志 |
 | `show_reasoning` | boolean | ❌ | true | 显示模型推理块；关闭后从回答中隐藏 |
@@ -68,8 +68,8 @@ priority: 5
 
 ## 🧭 技能选择
 
-- **`keyword`** 保留原有行为：根据用户查询中的 `triggers` 选择技能，默认启用。
-- **`auto`** 在系统提示中加入 `Available Skills` 目录。模型需要时调用内部工具 `load_skill(name)` 读取完整指令。此模式下 `triggers` 可以省略。
+- **`auto_skill_selection=false`** 保留原有行为：根据用户查询中的 `triggers` 选择技能，默认关闭。
+- **`auto_skill_selection=true`** 在系统提示中加入 `Available Skills` 目录。模型需要时调用内部工具 `load_skill(name)` 读取完整指令。此模式下 `triggers` 可以省略。
 - 两种模式都支持以 `/skill-name` 开头显式加载技能，命令前缀不会传给模型查询。
 - `pinned_skills` 指定的技能会在每次运行时预先加载。
 - 技能声明 `allowed_tools` 后，只有列表中的外部工具会提供给模型并可被调用；多个受限技能同时激活时取允许工具列表的并集。

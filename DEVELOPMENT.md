@@ -109,7 +109,7 @@ The agent will automatically match your queries to relevant skills and use them 
 | `tools` | array[tools] | No | - | External tools available to the agent |
 | `query` | string | Yes | - | User query to process |
 | `custom_skills` | string | No | - | Custom skills in SKILL.md frontmatter format (`---` delimited) |
-| `skill_selection_mode` | select | No | `keyword` | `keyword`: trigger matching; `auto`: catalog + model-called `load_skill` |
+| `auto_skill_selection` | boolean | No | false | Off: trigger matching; on: catalog + model-called `load_skill` |
 | `pinned_skills` | string | No | - | Comma-separated skill names loaded at the start of every run |
 | `debug_mode` | boolean | No | false | Enable debug logging to show skill loading and matching info |
 | `show_reasoning` | boolean | No | true | Keep reasoning tags in output; false strips `<think>...</think>` from visible text |
@@ -120,8 +120,8 @@ The agent will automatically match your queries to relevant skills and use them 
 
 ### Skill Selection Modes
 
-- `keyword` is the default and preserves trigger-based activation. A skill with no `triggers` is never selected by keywords.
-- `auto` exposes an `Available Skills` catalog (name and description) and lets the model call `load_skill(name)` to load full instructions. Skills can be loaded one after another during the agent loop.
+- `auto_skill_selection=false` is the default and preserves trigger-based activation. A skill with no `triggers` is never selected by keywords.
+- `auto_skill_selection=true` exposes an `Available Skills` catalog (name and description) and lets the model call `load_skill(name)` to load full instructions. Skills can be loaded one after another during the agent loop.
 - A query starting with `/skill-name` (multiple leading commands are supported) explicitly loads that skill and removes the command from the query sent to the model.
 - `pinned_skills` are loaded before the first model call in any mode.
 - If any active skill declares `allowed_tools`, the agent may call only the union of tools listed by active restricted skills. An empty list blocks all external tools. Internal `load_skill` calls are not restricted.
@@ -176,7 +176,7 @@ Assist users with SQL-related tasks:
 |-------|------|----------|-------------|
 | `name` | string | Yes | Unique identifier for the skill |
 | `description` | string | Yes | Brief description of the skill |
-| `triggers` | list | Keyword mode only | Keywords that activate this skill; optional in `auto` mode |
+| `triggers` | list | Keyword mode only | Keywords that activate this skill; optional when `auto_skill_selection=true` |
 | `priority` | int | No | Higher priority skills are selected first (default: 0) |
 | `category` | string | No | Optional category for organization |
 | `instructions` | string | Yes | Detailed instructions for the LLM |

@@ -454,7 +454,7 @@ def test_auto_mode_catalog_then_sequential_load_skill():
             make_params(
                 custom_skills=CUSTOM_SKILLS,
                 query="help with my task",
-                skill_selection_mode="auto",
+                auto_skill_selection=True,
             )
         )
     )
@@ -492,7 +492,7 @@ def test_auto_mode_loads_skill_without_triggers():
             make_params(
                 custom_skills=CUSTOM_SKILLS,
                 query="do the restricted task",
-                skill_selection_mode="auto",
+                auto_skill_selection=True,
             )
         )
     )
@@ -513,7 +513,7 @@ def test_auto_mode_unknown_skill_is_returned_as_tool_error():
             make_params(
                 custom_skills=CUSTOM_SKILLS,
                 query="task",
-                skill_selection_mode="auto",
+                auto_skill_selection=True,
             )
         )
     )
@@ -553,7 +553,7 @@ def test_twelve_large_skills_can_be_loaded_without_count_or_size_limits():
             make_params(
                 custom_skills=custom_skills,
                 query="use all available skills",
-                skill_selection_mode="auto",
+                auto_skill_selection=True,
                 maximum_iterations=100,
             )
         )
@@ -601,7 +601,7 @@ def test_allowed_tools_enforced_after_auto_skill_load():
             make_params(
                 custom_skills=CUSTOM_SKILLS,
                 query="do the restricted task",
-                skill_selection_mode="auto",
+                auto_skill_selection=True,
                 tools=tools,
             )
         )

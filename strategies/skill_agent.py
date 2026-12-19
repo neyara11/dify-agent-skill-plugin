@@ -10,7 +10,7 @@ import json
 import re
 import time
 import traceback
-from typing import Any, Dict, Generator, List, Literal, Tuple
+from typing import Any, Dict, Generator, List, Tuple
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -47,7 +47,7 @@ class SkillAgentParams(BaseModel):
     tools: list[ToolEntity] | None = None
     query: str
     custom_skills: str = ""
-    skill_selection_mode: Literal["keyword", "auto"] = "keyword"
+    auto_skill_selection: bool = False
     pinned_skills: str = ""
     debug_mode: bool = False
     show_reasoning: bool = True
@@ -60,14 +60,6 @@ class SkillAgentParams(BaseModel):
     @classmethod
     def empty_if_none(cls, value):
         return "" if value is None else value
-
-    @field_validator("skill_selection_mode", mode="before")
-    @classmethod
-    def normalize_selection_mode(cls, value):
-        if value is None or str(value).strip() == "":
-            return "keyword"
-        return str(value).strip().lower()
-
 
 class SkillAgentAgentStrategy(AgentStrategy):
     """Agent strategy with skills, tools, model-chosen skills and LLM retries."""
@@ -250,7 +242,7 @@ Always provide clear, actionable responses."""
             yield self.create_text_message(f"⚠️ Skill setup error: {'; '.join(setup_warnings)}\n")
 
         keyword_activated: List[str] = []
-        if params.skill_selection_mode == "keyword" and not explicit_skills:
+        if not params.auto_skill_selection and not explicit_skills:
             matches = registry.match_query(
                 effective_query,
             )
@@ -266,7 +258,7 @@ Always provide clear, actionable responses."""
                 keyword_activated.append(name)
 
         catalog = ""
-        if params.skill_selection_mode == "auto":
+        if params.auto_skill_selection:
             catalog = registry.get_catalog(exclude=set(active_skills))
 
         if params.debug_mode:
@@ -278,7 +270,7 @@ Always provide clear, actionable responses."""
                 yield self.create_text_message(
                     f"⌨️ Explicitly requested skills: {', '.join(explicit_skills)}\n"
                 )
-            if params.skill_selection_mode == "keyword":
+            if not params.auto_skill_selection:
                 if keyword_activated:
                     yield self.create_text_message(
                         f"🎯 Activated skills by keywords: {', '.join(keyword_activated)}\n\n"
@@ -372,7 +364,7 @@ Always provide clear, actionable responses."""
                         ]
                         has_unloaded_skills = any(name not in active_skills for name in all_skill_names)
                         if (
-                            params.skill_selection_mode == "auto"
+                            params.auto_skill_selection
                             and has_unloaded_skills
                         ):
                             current_tools.append(load_skill_tool)

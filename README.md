@@ -25,7 +25,7 @@ Agent Skill Plugin is an intelligent agent strategy plugin for the Dify platform
 | `tools` | array[tools] | ❌ | - | External tools available |
 | `query` | string | ✅ | - | User query to process |
 | `custom_skills` | string | ❌ | - | Custom skills in SKILL.md frontmatter format (`---` delimited) |
-| `skill_selection_mode` | select | ❌ | `keyword` | `keyword` for trigger matching or `auto` for model-chosen loading |
+| `auto_skill_selection` | boolean | ❌ | false | Off: keyword triggers. On: the model loads relevant skills from the catalog with `load_skill` |
 | `pinned_skills` | string | ❌ | - | Comma-separated skill names loaded on every run |
 | `debug_mode` | boolean | ❌ | false | Enable debug logging |
 | `show_reasoning` | boolean | ❌ | true | Pass through model reasoning tags; disable to hide reasoning from the response |
@@ -69,8 +69,8 @@ Assist users with SQL-related tasks:
 
 ## 🧭 Skill Selection
 
-- **`keyword`** keeps the original behavior: skills are selected when their `triggers` match the user query. This is the default for compatibility.
-- **`auto`** adds an `Available Skills` catalog to the system prompt. The model calls the internal `load_skill(name)` tool to read a skill's full instructions when needed. `triggers` are optional in this mode.
+- **`auto_skill_selection=false`** keeps the original behavior: skills are selected when their `triggers` match the user query. This is the default for compatibility.
+- **`auto_skill_selection=true`** adds an `Available Skills` catalog to the system prompt. The model calls the internal `load_skill(name)` tool to read a skill's full instructions when needed. `triggers` are optional in this mode.
 - A leading `/skill-name` explicitly loads that skill in either mode; the command prefix is removed from the model query.
 - `pinned_skills` loads the listed skills at the start of every run.
 - If an active skill defines `allowed_tools`, only those external tools are offered to the model and callable by it. When several restricted skills are active, their allowed tool lists are combined.

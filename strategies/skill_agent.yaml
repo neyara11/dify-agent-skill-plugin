@@ -72,22 +72,16 @@ parameters:
         ---
     form: form
 
-  - name: skill_selection_mode
-    type: select
+  - name: auto_skill_selection
+    type: boolean
     required: false
-    default: keyword
-    options:
-      - value: keyword
-        label:
-          en_US: Keyword triggers (compatible)
-          zh_Hans: 关键词触发（兼容）
-      - value: auto
-        label:
-          en_US: Model chooses (catalog + load_skill)
-          zh_Hans: 模型选择（目录 + load_skill）
+    default: false
     label:
-      en_US: Skill Selection Mode
-      zh_Hans: 技能选择模式
+      en_US: Auto Skill Selection (model chooses)
+      zh_Hans: 自动选择技能（由模型选择）
+    placeholder:
+      en_US: "Off: keyword triggers. On: model loads skills from the catalog with load_skill."
+      zh_Hans: "关闭：关键词触发。开启：模型通过 load_skill 从目录中加载技能。"
 
   - name: pinned_skills
     type: string
